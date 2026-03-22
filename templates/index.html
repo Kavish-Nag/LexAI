@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexAI — Understand Any Law in Plain English</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,700;1,500&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- ── NAV ───────────────────────────────────────────────────── -->
+<nav>
+  <div class="brand">
+    <div class="brand-icon">⚖</div>
+    <div class="brand-name">Lex<b>AI</b></div>
+  </div>
+  <div class="nav-tag">AI Legislative Analyser</div>
+</nav>
+
+<!-- ── HERO ──────────────────────────────────────────────────── -->
+<div class="hero">
+  <div class="hero-pill">✦ Powered by Google Gemini — Free</div>
+  <h1>Laws, explained in <i>plain English</i></h1>
+  <p>Paste any law, bill, or legal clause. LexAI will explain what it actually means for you — no lawyer needed.</p>
+</div>
+
+<!-- ── API KEY BANNER (only shown if key not set in .env) ─────── -->
+{% if not key_configured %}
+<div class="key-banner" id="keyBanner">
+  <div class="key-banner-inner">
+    <span class="key-icon">🔑</span>
+    <div>
+      <strong>No API key found in your .env file.</strong>
+      Get a free Gemini key at
+      <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a>
+      — sign in with Google → Create API Key → paste it in your <code>.env</code> file and restart the server.
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── MAIN LAYOUT ────────────────────────────────────────────── -->
+<div class="layout">
+
+  <!-- LEFT: INPUT -->
+  <div>
+    <div class="card">
+      <div class="card-top">
+        <span class="ico">📄</span>
+        <h2>Paste your legislation</h2>
+      </div>
+      <div class="card-body">
+
+        <!-- Example chips -->
+        <span class="examples-label">Try an example →</span>
+        <div class="chips" id="chips">
+          <div class="chip" data-key="dpdp">Data Protection Act</div>
+          <div class="chip" data-key="rte">Right to Education</div>
+          <div class="chip" data-key="gst">GST Tax Clause</div>
+          <div class="chip" data-key="it">IT Act 66A</div>
+        </div>
+
+        <!-- Text area -->
+        <textarea id="legal"
+          placeholder="Paste any law or legal text here…&#10;&#10;e.g. Section 5(1): Every Data Fiduciary shall process personal data only for a lawful purpose…"
+        ></textarea>
+
+        <div class="char-row">
+          <span class="char-count" id="charCount">0 chars</span>
+          <button class="clear-btn" id="clearBtn">Clear</button>
+        </div>
+
+        <!-- Mode tabs -->
+        <div class="modes">
+          <div class="mode on" data-mode="summary">
+            📋 Summary
+            <span>What does it do?</span>
+          </div>
+          <div class="mode" data-mode="rights">
+            ⚖️ Rights
+            <span>What do I get?</span>
+          </div>
+          <div class="mode" data-mode="flags">
+            🚩 Watch out
+            <span>What's risky?</span>
+          </div>
+        </div>
+
+        <button class="go-btn" id="goBtn">⚡ Explain this law</button>
+        <div class="err-box" id="errBox"></div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: OUTPUT -->
+  <div class="card out-card" id="outCard">
+    <div class="card-top">
+      <span class="ico">🔍</span>
+      <h2>Analysis</h2>
+    </div>
+
+    <!-- Empty state -->
+    <div class="empty-state" id="emptyState">
+      <div class="big">⚖️</div>
+      <p>
+        Paste any legal text on the left, then click <b>Explain this law</b>.<br><br>
+        We'll break it down into plain everyday language — what it means,
+        what rights you have, and what to watch out for.
+      </p>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+      <div class="spin"></div>
+      <div class="load-title">Reading the law…</div>
+      <div class="load-step" id="loadStep">Identifying key sections…</div>
+    </div>
+
+    <!-- Results -->
+    <div class="results" id="results">
+
+      <div class="section">
+        <div class="sec-label sum">📋 What this law says (in plain English)</div>
+        <div class="summary-text" id="sumText"></div>
+        <div class="simplified" id="simplifiedText"></div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label rts">✅ What rights you have</div>
+        <div class="tags" id="rTags"></div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label obl">⚠️ What you must do</div>
+        <div class="tags" id="oTags"></div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label flg">🚩 Things to watch out for</div>
+        <div class="tags" id="fTags"></div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label scr">📊 How much does this affect you?</div>
+        <div class="score-row">
+          <div class="score-track">
+            <div class="score-fill" id="sFill"></div>
+          </div>
+          <div class="score-num" id="sNum">—</div>
+        </div>
+        <div class="score-desc" id="sDesc"></div>
+      </div>
+
+      <div class="section qa-section">
+        <div class="sec-label" style="color:var(--navy2);padding:0 0 4px;">
+          💬 Ask a question about this law
+        </div>
+        <div class="qa-msgs" id="qaMsgs"></div>
+      </div>
+
+    </div><!-- /results -->
+
+    <!-- Q&A input bar -->
+    <div class="qa-bar" id="qaBar">
+      <input id="qaInput" placeholder="e.g. Does this law apply to me as a student?" />
+      <button id="qaBtn">Ask</button>
+    </div>
+
+  </div><!-- /out-card -->
+
+</div><!-- /layout -->
+
+<!-- ── HOW IT WORKS ───────────────────────────────────────────── -->
+<div class="how">
+  <div class="how-title">How it works</div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-n">1</div>
+      <h3>Paste the law</h3>
+      <p>Copy any bill, act, clause, or legal notice from anywhere online</p>
+    </div>
+    <div class="step">
+      <div class="step-n">2</div>
+      <h3>AI reads it</h3>
+      <p>Gemini AI parses the legal language and finds the important parts</p>
+    </div>
+    <div class="step">
+      <div class="step-n">3</div>
+      <h3>Get plain English</h3>
+      <p>A simple summary you can understand without any legal background</p>
+    </div>
+    <div class="step">
+      <div class="step-n">4</div>
+      <h3>Know your rights</h3>
+      <p>See what rights you have, what you must do, and what to be careful about</p>
+    </div>
+    <div class="step">
+      <div class="step-n">5</div>
+      <h3>Ask questions</h3>
+      <p>Not sure about something? Just ask a follow-up in plain language</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  LexAI — AI Legislative Analyser &nbsp;·&nbsp; Challenge 3 &nbsp;·&nbsp;
+  Powered by <a href="https://aistudio.google.com" target="_blank">Google Gemini API</a> (free tier)
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
