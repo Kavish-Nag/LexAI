@@ -11,6 +11,9 @@ Built with Python (Flask) + Google Gemini AI (free tier).
 lexai/
 ├── app.py                  ← Main Python/Flask server
 ├── requirements.txt        ← Python packages to install
+├── .env.example            ← Template for private config
+├── .env                    ← YOUR private config (never share this)
+├── .gitignore              ← Keeps .env out of GitHub
 ├── README.md               ← This file
 ├── templates/
 │   └── index.html          ← Main HTML page
